@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+
+# Export output - contains tenant rule data, not for sharing
+*.csv

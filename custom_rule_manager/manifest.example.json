@@ -1,0 +1,31 @@
+{
+  "_comment": "Placeholder values - replace with your own rule names, asset_types, and queries. Ignored by the script.",
+  "delete": [
+    { "name": "EC2-Unencrypted-Volumes_AF_migration-prisma_cloud_copy" },
+    { "name": "IAM-Role-Wildcard-Action_AF_migration-prisma_cloud_copy" }
+  ],
+  "update": [
+    {
+      "name": "EncryptionInTransit-EKS",
+      "patch": {
+        "query": {
+          "xql": "dataset = asset_inventory\n| filter xdm.asset.provider = \"AWS\" and xdm.asset.type.id = \"AWS_EC2_SECURITY_GROUP\"\n| alter permissions = json_extract_array(xdm.asset.raw_fields, \"$.Platform Discovery.IpPermissions\")\n| filter array_any(permissions, coalesce(json_extract_scalar(\"@element\", \"$.fromPort\"), \"all\") != \"443\")\n| fields xdm.asset.id as asset_id, xdm.asset.type.id as asset_type_id"
+        }
+      }
+    }
+  ],
+  "create": [
+    {
+      "name": "EC2-Unencrypted-Volumes",
+      "rule_class": "config",
+      "asset_types": ["AWS_EBS_VOLUME"],
+      "severity": "high",
+      "description": "Flags EC2 EBS volumes without encryption at rest. Replaces the Upgrade Helper auto-translation, which counted deleted/recreated volumes.",
+      "query": {
+        "xql": "dataset = asset_inventory\n| filter xdm.asset.provider = \"AWS\" and xdm.asset.type.id = \"AWS_EBS_VOLUME\"\n| alter encrypted = json_extract_scalar(xdm.asset.raw_fields, \"$.Platform Discovery.Encrypted\")\n| filter encrypted = \"false\"\n| fields xdm.asset.id as asset_id, xdm.asset.type.id as asset_type_id"
+      },
+      "labels": ["prisma-migration"],
+      "enabled": true
+    }
+  ]
+}
